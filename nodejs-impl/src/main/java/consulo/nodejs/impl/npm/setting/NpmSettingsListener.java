@@ -33,6 +33,11 @@ public interface NpmSettingsListener extends ExternalSystemSettingsListener<NpmP
     default void onProjectRenamed(String oldName, String newName) {
     }
 
+    // every method is redeclared: the topic binding is generated from the methods of this interface only
+    @Override
+    default void onProjectsLoaded(Collection<NpmProjectSettings> settings) {
+    }
+
     @Override
     default void onProjectsLinked(Collection<NpmProjectSettings> settings) {
     }
