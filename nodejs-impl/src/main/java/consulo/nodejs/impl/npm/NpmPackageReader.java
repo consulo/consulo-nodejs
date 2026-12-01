@@ -70,7 +70,8 @@ public final class NpmPackageReader {
             notNull(root.getPeerDependencies()),
             notNull(root.getOptionalDependencies()),
             notNull(root.getScripts()),
-            workspaces(root, file)
+            workspaces(root, file),
+            notNull(root.getEngines())
         );
     }
 

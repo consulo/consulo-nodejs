@@ -47,10 +47,19 @@ public final class NodeJSTypes {
     }
 
     /**
-     * The directory of the downloaded versions
+     * The directory of the downloaded versions of {@code @types/node}
      */
     public static Path getCacheDirectory() {
-        return Path.of(ContainerPathManager.get().getSystemPath(), "nodejs", "types", "node");
+        return getCacheDirectory(PACKAGE_NAME);
+    }
+
+    /**
+     * The directory of the downloaded versions of a package of declarations: {@code system/nodejs/types/vscode} of
+     * {@code @types/vscode}
+     */
+    public static Path getCacheDirectory(String packageName) {
+        String name = packageName.startsWith("@types/") ? packageName.substring("@types/".length()) : packageName;
+        return Path.of(ContainerPathManager.get().getSystemPath(), "nodejs", "types").resolve(name.replace('/', '_'));
     }
 
     /**

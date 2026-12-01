@@ -35,6 +35,8 @@ import java.util.Set;
  * @param scripts              {@code scripts}: name to command
  * @param workspaces           {@code workspaces}: the patterns of the directories of the packages of a monorepo
  *                             ({@code packages/*}), relative to the package directory
+ * @param engines              {@code engines}: the versions of the runtimes the package runs on ({@code node},
+ *                             {@code vscode} of a VS Code extension)
  * @since 2026-10-31
  */
 public record NpmPackage(@Nullable String name,
@@ -44,8 +46,9 @@ public record NpmPackage(@Nullable String name,
                          Map<String, String> peerDependencies,
                          Map<String, String> optionalDependencies,
                          Map<String, String> scripts,
-                         List<String> workspaces) implements Serializable {
-    public static final NpmPackage EMPTY = new NpmPackage(null, null, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
+                         List<String> workspaces,
+                         Map<String, String> engines) implements Serializable {
+    public static final NpmPackage EMPTY = new NpmPackage(null, null, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of(), Map.of());
 
     public NpmPackage {
         dependencies = copy(dependencies);
@@ -54,6 +57,18 @@ public record NpmPackage(@Nullable String name,
         optionalDependencies = copy(optionalDependencies);
         scripts = copy(scripts);
         workspaces = List.copyOf(workspaces);
+        engines = copy(engines);
+    }
+
+    public NpmPackage(@Nullable String name,
+                      @Nullable String version,
+                      Map<String, String> dependencies,
+                      Map<String, String> devDependencies,
+                      Map<String, String> peerDependencies,
+                      Map<String, String> optionalDependencies,
+                      Map<String, String> scripts,
+                      List<String> workspaces) {
+        this(name, version, dependencies, devDependencies, peerDependencies, optionalDependencies, scripts, workspaces, Map.of());
     }
 
     public NpmPackage(@Nullable String name,
@@ -125,7 +140,8 @@ public record NpmPackage(@Nullable String name,
         return result;
     }
 
-    private static Map<String, String> copy(Map<String, String> map) {
-        return map.isEmpty() ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(map));
+    private static Map<String, String> copy(@Nullable Map<String, String> map) {
+        // null: a package serialized before the component was added
+        return map == null || map.isEmpty() ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(map));
     }
 }

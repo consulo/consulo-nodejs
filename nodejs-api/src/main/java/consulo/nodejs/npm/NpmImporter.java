@@ -22,6 +22,7 @@ import consulo.module.Module;
 import consulo.module.content.layer.ModifiableRootModel;
 import consulo.virtualFileSystem.VirtualFile;
 
+import java.nio.file.Path;
 import java.util.function.Consumer;
 
 /**
@@ -38,6 +39,16 @@ import java.util.function.Consumer;
 @ExtensionAPI(ComponentScope.APPLICATION)
 public interface NpmImporter {
     boolean isApplicable(NpmPackage npmPackage);
+
+    /**
+     * Prepares the import of the package on the thread of the import, before {@link #process} and not under a lock:
+     * what it takes of the network or the disk ({@code @types/vscode} of a VS Code extension). A failure doesn't fail
+     * the import.
+     *
+     * @param packageDirectory the directory of the package.json
+     */
+    default void resolve(NpmPackage npmPackage, Path packageDirectory) {
+    }
 
     @RequiredReadAction
     void process(Module module, ModifiableRootModel model, NpmPackage npmPackage, VirtualFile packageRoot);

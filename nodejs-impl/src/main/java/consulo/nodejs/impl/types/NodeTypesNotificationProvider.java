@@ -179,7 +179,7 @@ public class NodeTypesNotificationProvider implements EditorNotificationProvider
             @Override
             public void run(ProgressIndicator indicator) {
                 try {
-                    Path directory = NodeTypesDownloader.download(sdk.getVersionString(), indicator);
+                    Path directory = NpmTypesDownloader.downloadNode(sdk.getVersionString(), indicator);
                     myDirectory = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(directory);
                 }
                 catch (IOException e) {

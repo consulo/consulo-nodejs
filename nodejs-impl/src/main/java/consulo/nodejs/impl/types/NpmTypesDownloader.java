@@ -38,19 +38,21 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Downloads {@code @types/node} from the npm registry into {@link NodeJSTypes#getCacheDirectory()} - the registry
- * over HTTP, not the npm of a bundle: the metadata, the tarball of the version, its integrity, its declarations.
+ * Downloads a package of declarations ({@code @types/node}, {@code @types/vscode}) from the npm registry into
+ * {@link NodeJSTypes#getCacheDirectory(String)} - the registry over HTTP, not the npm of a bundle: the metadata, the
+ * tarball of the version, its integrity, its declarations.
  *
  * @since 2026-12-01
  */
-public final class NodeTypesDownloader {
+public final class NpmTypesDownloader {
     // the declarations for the older TypeScript versions (typesVersions of package.json): ts5.6/, ts5.1/
     private static final Pattern OLD_TYPESCRIPT_DIRECTORY = Pattern.compile("ts\\d.*");
 
-    private NodeTypesDownloader() {
+    private NpmTypesDownloader() {
     }
 
     /**
@@ -59,17 +61,28 @@ public final class NodeTypesDownloader {
      *
      * @return the directory of the declarations
      */
-    public static Path download(@Nullable String nodeVersion, ProgressIndicator indicator) throws IOException {
-        Map<String, Object> metadata = NpmRegistry.metadata(NodeJSTypes.PACKAGE_NAME, true);
+    public static Path downloadNode(@Nullable String nodeVersion, @Nullable ProgressIndicator indicator) throws IOException {
+        Integer major = NodeJSTypes.majorVersion(nodeVersion);
+        return download(NodeJSTypes.PACKAGE_NAME, metadata -> chooseVersion(metadata, major), indicator);
+    }
+
+    /**
+     * Downloads the version of the package the chooser takes of its metadata - nothing when it was downloaded before
+     *
+     * @return the directory of the declarations
+     */
+    public static Path download(String packageName, Function<Map<String, Object>, String> chooser, @Nullable ProgressIndicator indicator)
+        throws IOException {
+        Map<String, Object> metadata = NpmRegistry.metadata(packageName, true);
         if (metadata == null) {
-            throw new IOException("No metadata of " + NodeJSTypes.PACKAGE_NAME);
+            throw new IOException("No metadata of " + packageName);
         }
-        String version = chooseVersion(metadata, NodeJSTypes.majorVersion(nodeVersion));
+        String version = chooser.apply(metadata);
         if (version == null) {
-            throw new IOException("No version of " + NodeJSTypes.PACKAGE_NAME);
+            throw new IOException("No version of " + packageName);
         }
 
-        Path cache = NodeJSTypes.getCacheDirectory();
+        Path cache = NodeJSTypes.getCacheDirectory(packageName);
         Path target = cache.resolve(version);
         if (Files.isRegularFile(target.resolve("index.d.ts"))) {
             return target;
@@ -80,14 +93,16 @@ public final class NodeTypesDownloader {
             && versionMetadata.get("dist") instanceof Map<?, ?> map ? map : null;
         String tarball = dist != null && dist.get("tarball") instanceof String text ? text : null;
         if (tarball == null) {
-            throw new IOException("No tarball of " + NodeJSTypes.PACKAGE_NAME + "@" + version);
+            throw new IOException("No tarball of " + packageName + "@" + version);
         }
         String integrity = dist.get("integrity") instanceof String text ? text : null;
         String shasum = dist.get("shasum") instanceof String text ? text : null;
 
-        indicator.setText(LocalizeValue.of(NodeJSTypes.PACKAGE_NAME + "@" + version));
+        if (indicator != null) {
+            indicator.setText(LocalizeValue.of(packageName + "@" + version));
+        }
         Files.createDirectories(cache);
-        Path archive = Files.createTempFile(cache, "node-", ".tgz");
+        Path archive = Files.createTempFile(cache, "types-", ".tgz");
         Path unpacked = Files.createTempDirectory(cache, version + "-");
         try {
             MessageDigest digest = digest(integrity);

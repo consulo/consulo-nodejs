@@ -124,6 +124,18 @@ public class NpmProjectResolver implements ExternalSystemProjectResolver<NpmExec
             );
         });
 
+        // what the importers take of the network (declarations to download): here, not in the write action applying the import
+        List<NpmModule> modules = new ArrayList<>();
+        modules.add(resolved.root());
+        modules.addAll(resolved.workspaces());
+        for (NpmImporter importer : Application.get().getExtensionList(NpmImporter.class)) {
+            for (NpmModule module : modules) {
+                if (importer.isApplicable(module.npmPackage())) {
+                    importer.resolve(module.npmPackage(), module.directory());
+                }
+            }
+        }
+
         // the package of a module of another build system doesn't name the project: the import would rename it
         String projectName = resolved.foreignOwner() != null ? project.getName() : null;
         return createProjectNode(projectPath, resolved.root(), resolved.foreignOwner() != null, resolved.workspaces(), projectName);

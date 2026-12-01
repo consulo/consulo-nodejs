@@ -18,7 +18,10 @@ package consulo.nodejs.it;
 
 import consulo.nodejs.bundle.NodeJSTypes;
 import consulo.nodejs.impl.types.NodeCoreModules;
-import consulo.nodejs.impl.types.NodeTypesDownloader;
+import consulo.nodejs.impl.types.NpmTypesDownloader;
+import consulo.nodejs.impl.types.VsCodeExtensionTypes;
+import consulo.nodejs.npm.NpmPackage;
+import consulo.nodejs.npm.NpmPackageParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -60,11 +63,36 @@ public class NodeTypesTest {
         Map<String, Object> metadata = metadata("24.0.1", "20.17.0", "22.9.0", "22.10.1", "22.10.0", "22.11.0-beta.1", "24.0.1");
 
         // 22.10.1 after 22.9.0 - by the numbers, not the text; the prerelease is not taken
-        assertThat(NodeTypesDownloader.chooseVersion(metadata, 22)).isEqualTo("22.10.1");
-        assertThat(NodeTypesDownloader.chooseVersion(metadata, 20)).isEqualTo("20.17.0");
+        assertThat(NpmTypesDownloader.chooseVersion(metadata, 22)).isEqualTo("22.10.1");
+        assertThat(NpmTypesDownloader.chooseVersion(metadata, 20)).isEqualTo("20.17.0");
         // no version of the major version: the latest
-        assertThat(NodeTypesDownloader.chooseVersion(metadata, 23)).isEqualTo("24.0.1");
-        assertThat(NodeTypesDownloader.chooseVersion(metadata, null)).isEqualTo("24.0.1");
+        assertThat(NpmTypesDownloader.chooseVersion(metadata, 23)).isEqualTo("24.0.1");
+        assertThat(NpmTypesDownloader.chooseVersion(metadata, null)).isEqualTo("24.0.1");
+    }
+
+    @Test
+    public void vscodeEngine() {
+        NpmPackage extension = NpmPackageParser.parse("{\"name\": \"ext\", \"engines\": {\"vscode\": \"^1.80.0\", \"node\": \">=18\"}}");
+        assertThat(extension).isNotNull();
+        assertThat(VsCodeExtensionTypes.getEngine(extension)).isEqualTo("^1.80.0");
+        assertThat(VsCodeExtensionTypes.getLabel("^1.80.0")).isEqualTo("1.80.x");
+        assertThat(VsCodeExtensionTypes.getLabel(">=1.95")).isEqualTo("1.95.x");
+
+        NpmPackage library = NpmPackageParser.parse("{\"name\": \"lib\", \"engines\": {\"node\": \">=18\"}}");
+        assertThat(library).isNotNull();
+        assertThat(VsCodeExtensionTypes.getEngine(library)).isNull();
+    }
+
+    @Test
+    public void vscodeVersionOfTheEngine() {
+        Map<String, Object> metadata = metadata("1.106.0", "1.79.0", "1.80.0", "1.80.1", "1.81.0", "1.106.0", "1.107.0-insider");
+
+        // the API of the lowest VS Code of the range - not the newer ones
+        assertThat(VsCodeExtensionTypes.chooseVersion(metadata, "^1.80.0")).isEqualTo("1.80.1");
+        // no declarations of 1.82: the newest before it
+        assertThat(VsCodeExtensionTypes.chooseVersion(metadata, "^1.82.0")).isEqualTo("1.81.0");
+        // no version in the range: the latest
+        assertThat(VsCodeExtensionTypes.chooseVersion(metadata, "*")).isEqualTo("1.106.0");
     }
 
     private static Map<String, Object> metadata(String latest, String... versions) {

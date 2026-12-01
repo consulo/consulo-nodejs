@@ -89,7 +89,8 @@ public final class NpmPackageParser {
             strings(object.get("peerDependencies")),
             strings(object.get("optionalDependencies")),
             strings(object.get("scripts")),
-            workspaces(object.get("workspaces"))
+            workspaces(object.get("workspaces")),
+            strings(object.get("engines"))
         );
     }
 
