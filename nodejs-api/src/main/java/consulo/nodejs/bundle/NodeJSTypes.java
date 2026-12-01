@@ -126,19 +126,22 @@ public final class NodeJSTypes {
     }
 
     /**
-     * Makes the directory the {@code @types/node} of the bundle: the one of another version is removed
+     * Makes the directory the {@code @types/node} of the bundle: the one of another version is removed, so are the
+     * JavaScript stubs of the globals ({@code nodejs_global_stubs.js}) the declarations replace
      *
      * @return whether the roots were changed
      */
     public static boolean setupTypes(SdkModificator modificator, VirtualFile directory) {
         boolean changed = false;
+        // the JavaScript stubs of the globals: the declarations replace them (process, setTimeout declared twice)
+        VirtualFile stubsDirectory = NodeJSBundleType.getStubsDirectory();
         for (String rootType : new String[]{BinariesOrderRootType.ID, SourcesOrderRootType.ID}) {
             boolean present = false;
             for (VirtualFile root : modificator.getRoots(rootType)) {
                 if (root.equals(directory)) {
                     present = true;
                 }
-                else if (isTypesRoot(root)) {
+                else if (isTypesRoot(root) || stubsDirectory != null && stubsDirectory.equals(root.getParent())) {
                     modificator.removeRoot(root, rootType);
                     changed = true;
                 }

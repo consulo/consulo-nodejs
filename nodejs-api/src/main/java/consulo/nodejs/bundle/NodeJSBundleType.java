@@ -166,7 +166,8 @@ public class NodeJSBundleType extends PlatformAwareSdkType {
             NodeJSTypes.setupTypes(modificator, typesDirectory);
         }
 
-        VirtualFile stubsDirectory = LocalFileSystem.getInstance().findFileByIoFile(new File(PluginManager.getPluginPath(NodeJSBundleType.class), "stubs"));
+        // the stubs of the globals only without @types/node: they declare process, setTimeout... again
+        VirtualFile stubsDirectory = typesDirectory != null ? null : getStubsDirectory();
         if (stubsDirectory != null) {
             for (VirtualFile file : stubsDirectory.getChildren()) {
                 if (file.getFileType() == JavaScriptFileType.INSTANCE) {
@@ -177,6 +178,13 @@ public class NodeJSBundleType extends PlatformAwareSdkType {
         }
 
         modificator.commitChanges();
+    }
+
+    /**
+     * The directory of the JavaScript stubs of the Node.js globals of the plugin ({@code nodejs_global_stubs.js})
+     */
+    public static @Nullable VirtualFile getStubsDirectory() {
+        return LocalFileSystem.getInstance().findFileByIoFile(new File(PluginManager.getPluginPath(NodeJSBundleType.class), "stubs"));
     }
 
     /**
