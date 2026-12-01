@@ -62,3 +62,15 @@ npm.settings.bundle.default:
   text: <Bundle of the module>
 npm.sync.action:
   text: Sync npm dependencies
+nodejs.types.missing.notification:
+  text: 'The declarations of the Node.js built-in modules (@types/node) are missing: fs, path and the other built-in modules are not resolved'
+nodejs.types.download.action:
+  text: Download @types/node {0}
+nodejs.types.download.latest.action:
+  text: Download @types/node
+nodejs.types.download.progress:
+  text: Downloading @types/node
+nodejs.types.download.failed.title:
+  text: '@types/node'
+nodejs.types.download.failed:
+  text: 'Cannot download @types/node: {0}'

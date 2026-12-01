@@ -159,6 +159,13 @@ public class NodeJSBundleType extends PlatformAwareSdkType {
 
         setupStandardLibrary(modificator);
 
+        // the @types/node downloaded before for the major version of the node
+        Path types = NodeJSTypes.findCached(sdk.getVersionString());
+        VirtualFile typesDirectory = types == null ? null : LocalFileSystem.getInstance().refreshAndFindFileByNioFile(types);
+        if (typesDirectory != null) {
+            NodeJSTypes.setupTypes(modificator, typesDirectory);
+        }
+
         VirtualFile stubsDirectory = LocalFileSystem.getInstance().findFileByIoFile(new File(PluginManager.getPluginPath(NodeJSBundleType.class), "stubs"));
         if (stubsDirectory != null) {
             for (VirtualFile file : stubsDirectory.getChildren()) {

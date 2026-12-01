@@ -41,6 +41,8 @@ module consulo.nodejs {
     requires consulo.util.io;
     requires consulo.util.lang;
 
+    requires org.apache.commons.compress;
+
     // TODO remove in future
     requires java.desktop;
     requires cdt.java.client;

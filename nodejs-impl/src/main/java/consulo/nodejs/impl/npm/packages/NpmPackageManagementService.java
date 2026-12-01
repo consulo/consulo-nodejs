@@ -22,6 +22,7 @@ import consulo.application.progress.Task;
 import consulo.http.HttpRequests;
 import consulo.localize.LocalizeValue;
 import consulo.module.Module;
+import consulo.nodejs.impl.npm.NpmRegistry;
 import consulo.nodejs.impl.npm.NpmUtil;
 import consulo.nodejs.impl.npm.setting.NpmExecutionSettings;
 import consulo.nodejs.npm.NpmPackage;
@@ -57,9 +58,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * The dependencies of the package.json of a module, from the npm registry, changed by the tool of the package - npm, yarn or pnpm.
  */
 public class NpmPackageManagementService extends PackageManagementServiceEx implements SearchablePackageManagementService {
-    private static final String REGISTRY = "https://registry.npmjs.org/";
-    // the abbreviated metadata of a package: its versions and dist-tags, without the readme of each version
-    private static final String ABBREVIATED_METADATA = "application/vnd.npm.install-v1+json";
+    private static final String REGISTRY = NpmRegistry.URL;
 
     private static final class NpmInstalledPackage extends InstalledPackage {
         private final PackageInstallScope myScope;
@@ -299,12 +298,8 @@ public class NpmPackageManagementService extends PackageManagementServiceEx impl
         });
     }
 
-    @SuppressWarnings("unchecked")
     private static @Nullable Map<String, Object> metadata(String packageName, boolean abbreviated) throws IOException {
-        // a scoped name keeps its @ and has its / encoded
-        String url = REGISTRY + packageName.replace("/", "%2F");
-        String text = HttpRequests.request(url).accept(abbreviated ? ABBREVIATED_METADATA : "application/json").productNameAsUserAgent().readString(null);
-        return NpmPackageParser.readJson(text) instanceof Map<?, ?> map ? (Map<String, Object>) map : null;
+        return NpmRegistry.metadata(packageName, abbreviated);
     }
 
     private static <T> AsyncResult<T> async(Callable<T> callable) {
